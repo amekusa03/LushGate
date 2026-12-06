@@ -165,6 +165,9 @@ ESP32 GND (信号GND) -----------------------> | GND (電源GND)    |
 
 ```
 LushGate/
+├── .github/
+│   └── workflows/
+│       └── release.yml     # ESP32-C3 ファームウェア自動ビルド & Release 配布
 ├── README.md               # 英語版システム仕様書 & 取扱説明書
 ├── README.jp.md            # 日本語版システム仕様書 & 取扱説明書
 ├── LushGate_spec.md        # 原本仕様書
@@ -199,7 +202,9 @@ LushGate/
 
 ---
 
-## 7. ビルド & 書き込み手順 (ESP-IDF)
+## 7. ビルド & 書き込み手順
+
+### 7.1 PC からのビルド & 書き込み (ESP-IDF)
 
 ```bash
 # ESP-IDF 環境をエクスポート
@@ -214,6 +219,33 @@ idf.py build
 # 書き込み & シリアルモニタ
 idf.py -p /dev/ttyACM0 flash monitor
 ```
+
+### 7.2 Android 端末からの書き込み (USB-OTG / PC不要)
+
+GitHub Releases で配布されているビルド済みバイナリを使い、Android スマートフォンから USB ケーブル経由で ESP32-C3（内蔵 USB Serial/JTAG `GPIO18/19`）へ直接書き込めます。
+
+#### 必要なもの
+- **Android スマートフォン**（USB OTG 対応）
+- **データ通信対応の USB-C ケーブル**（USB-C to USB-C、または USB OTG アダプタ + USB ケーブル。※充電専用ケーブル不可）
+- **Android 用 ESP32 書き込みアプリ**（例: Google Play の `ESP32 Loader` や `ESP32 Flasher` 等の USB CDC-ACM 対応アプリ）
+
+#### ダウンロードするバイナリ（[GitHub Releases](https://github.com/amekusa03/LushGate/releases)）
+
+| 用途 | ファイル名 | 書き込みアドレス | 備考 |
+|---|---|---|---|
+| **新規書き込み / 初期化（推奨）** | `LushGate-esp32c3-merged.bin` | `0x0` | ブートローダ・パーティションテーブル・アプリを結合済み。**NVS（設定・散水履歴）も初期化されます。** |
+| **設定・履歴を残して更新** | `LushGate.bin` | `0x10000` | アプリ領域のみ上書き。既存の NVS 設定・散水履歴を保持します（初回書き込み済み端末向け）。 |
+| **個別バイナリ構成（参考）** | `bootloader.bin` / `partition-table.bin` / `LushGate.bin` | `0x0` / `0x8000` / `0x10000` | Flash 設定: `DIO` / `80MHz` / `4MB` |
+
+#### 書き込み手順
+1. [GitHub Releases](https://github.com/amekusa03/LushGate/releases) から対象ファイル（初回は `LushGate-esp32c3-merged.bin`、更新時は `LushGate.bin`）を Android 端末にダウンロードします。
+2. Android 端末と ESP32-C3 の USB-C ポートをデータ通信対応ケーブルで接続します。
+3. フラッシュアプリを起動し、USB デバイス（Espressif USB JTAG/serial debug unit / CDC-ACM）へのアクセス許可を承認します。
+4. **ダウンロードモードへ移行**します（Light Sleep 中は USB が応答しないため必須になることがあります）:
+   - 基板上の **`BOOT` (GPIO9) ボタンを押し続けたまま `RST` ボタンを押して離し、その後に `BOOT` ボタンを離します**（または `BOOT` ボタンを押したまま USB を接続します）。
+5. アプリ上でチップ種別に `ESP32-C3`（自動判別される場合は不要）、書き込み先オフセット（`0x0` または `0x10000`）とダウンロードした `.bin` ファイルを選択して書き込みを実行します。
+6. 書き込み完了後、`RST` ボタンを押すか USB を一度抜き差しして再起動します。
+7. 初回書き込み後は、Web Bluetooth UI（`https://amekusa03.github.io/LushGate/`）に接続して「📱 スマホ時刻と同期」を実行してください。
 
 ---
 

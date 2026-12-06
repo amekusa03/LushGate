@@ -158,6 +158,9 @@ ESP32 GND (Signal GND) ------------> | IN1- (or GND)    |         +12V (Controll
 
 ```
 LushGate/
+├── .github/
+│   └── workflows/
+│       └── release.yml     # Automated ESP32-C3 firmware build & GitHub Release workflow
 ├── README.md               # English System Specification & Documentation
 ├── README.jp.md            # Japanese System Specification & Documentation
 ├── LushGate_spec.md        # Original Specification Notes
@@ -192,7 +195,9 @@ LushGate/
 
 ---
 
-## 7. Build & Flash (ESP-IDF)
+## 7. Build & Flash
+
+### 7.1 PC Build & Flash (ESP-IDF)
 
 ```bash
 # Set target chip to ESP32-C3
@@ -204,6 +209,33 @@ idf.py build
 # Flash to device and monitor serial output
 idf.py -p /dev/ttyACM0 flash monitor
 ```
+
+### 7.2 Flashing from Android (USB-OTG, No PC Required)
+
+Using pre-built binaries published on GitHub Releases, you can flash the ESP32-C3 (via its built-in USB Serial/JTAG controller on `GPIO18/19`) directly from an Android phone.
+
+#### Prerequisites
+- **Android smartphone** with USB OTG support
+- **Data-capable USB-C cable** (USB-C to USB-C, or USB OTG adapter + data cable; charge-only cables will not work)
+- **Android ESP32 flasher app** supporting USB CDC-ACM (e.g., `ESP32 Loader`, `ESP32 Flasher`, or similar tools on Google Play)
+
+#### Firmware Assets ([GitHub Releases](https://github.com/amekusa03/LushGate/releases))
+
+| Use Case | File | Flash Offset | Notes |
+|---|---|---|---|
+| **Fresh flash / Full reset (Recommended)** | `LushGate-esp32c3-merged.bin` | `0x0` | Single merged image including bootloader, partition table, and app. **Resets NVS (settings & watering history).** |
+| **Update while keeping settings** | `LushGate.bin` | `0x10000` | Overwrites only the app partition; preserves existing NVS settings and watering history. |
+| **Split binaries (Reference)** | `bootloader.bin` / `partition-table.bin` / `LushGate.bin` | `0x0` / `0x8000` / `0x10000` | Flash params: `DIO` / `80MHz` / `4MB` |
+
+#### Flashing Steps
+1. Download the binary (`LushGate-esp32c3-merged.bin` for fresh install, or `LushGate.bin` for app-only update) from [GitHub Releases](https://github.com/amekusa03/LushGate/releases) onto your Android device.
+2. Connect the Android phone to the ESP32-C3 USB-C port using a data-capable cable.
+3. Open your flasher app and grant USB permission when prompted (Espressif USB JTAG/serial debug unit / CDC-ACM).
+4. **Put the ESP32-C3 into download mode** (especially required if the firmware is in Light Sleep):
+   - Hold **`BOOT` (GPIO9)**, press and release **`RST`**, then release **`BOOT`** (or hold `BOOT` while plugging in the USB cable).
+5. Select `ESP32-C3` (if required), choose the downloaded `.bin` file, set the target offset (`0x0` for merged, `0x10000` for app-only), and start flashing.
+6. Once flashing completes, press `RST` or unplug/replug USB to reboot.
+7. After a fresh flash, connect via the Web Bluetooth UI (`https://amekusa03.github.io/LushGate/`) and sync the RTC clock.
 
 ---
 
