@@ -2,8 +2,8 @@
 
 **English** | [日本語](README.jp.md)
 
-> ⚡ **Status: Implementation Complete — Field Testing in Progress**  
-> Firmware, circuit, and BLE Web UI are fully implemented and currently undergoing field testing.
+> ✅ **Status: Field Testing Complete — Production Ready**  
+> Firmware, hardware circuit, and BLE Web UI have completed field testing in open-field operation and are running stably.
 
 ---
 
